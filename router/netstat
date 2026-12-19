@@ -1,0 +1,42 @@
+#!/bin/sh
+# 只读网络统计接口，供 ESP32 仪表盘拉取
+printf 'Content-Type: application/json\r\nCache-Control: no-store\r\n\r\n'
+
+case "$REMOTE_ADDR" in
+  192.168.100.*|192.168.5.*|127.0.0.1) ;;
+  *) printf '{"error":"forbidden"}\n'; exit 0 ;;
+esac
+
+DEV=$(ip route show default 2>/dev/null | awk '{print $5; exit}')
+[ -n "$DEV" ] || DEV=eth0
+
+RX=$(cat /sys/class/net/$DEV/statistics/rx_bytes 2>/dev/null)
+TX=$(cat /sys/class/net/$DEV/statistics/tx_bytes 2>/dev/null)
+[ -n "$RX" ] || RX=0
+[ -n "$TX" ] || TX=0
+
+LOAD=$(cut -d' ' -f1 /proc/loadavg 2>/dev/null)
+[ -n "$LOAD" ] || LOAD=0
+
+UPTIME=$(cut -d. -f1 /proc/uptime 2>/dev/null)
+[ -n "$UPTIME" ] || UPTIME=0
+
+MEMT=$(awk '/^MemTotal:/{print $2}' /proc/meminfo 2>/dev/null)
+MEMA=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo 2>/dev/null)
+[ -n "$MEMT" ] || MEMT=0
+[ -n "$MEMA" ] || MEMA=0
+
+CLIENTS=$(wc -l < /tmp/dhcp.leases 2>/dev/null | tr -d ' ')
+[ -n "$CLIENTS" ] || CLIENTS=0
+
+if pidof AdGuardHome >/dev/null 2>&1; then AG=1; else AG=0; fi
+
+BLOCKED=$(tail -n 500 /var/lib/adguardhome/data/querylog.json 2>/dev/null | grep -c '"IsBlocked":true')
+[ -n "$BLOCKED" ] || BLOCKED=0
+
+WAN=$(ubus call network.interface.wan status 2>/dev/null | jsonfilter -e '@["ipv4-address"][0].address' 2>/dev/null)
+[ -n "$WAN" ] || WAN=$(ip -4 addr show dev "$DEV" 2>/dev/null | grep -o 'inet [0-9.]*' | awk '{print $2; exit}')
+[ -n "$WAN" ] || WAN=""
+
+printf '{"dev":"%s","rx":%s,"tx":%s,"load":%s,"uptime":%s,"mem_total":%s,"mem_avail":%s,"clients":%s,"adguard":%s,"blocked":%s,"wan":"%s"}\n' \
+  "$DEV" "$RX" "$TX" "$LOAD" "$UPTIME" "$MEMT" "$MEMA" "$CLIENTS" "$AG" "$BLOCKED" "$WAN"

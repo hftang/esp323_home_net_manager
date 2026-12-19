@@ -1,0 +1,21 @@
+idf_component_register(
+    SRCS "main.c"
+         "bsp_display.c"
+         "bsp_touch.c"
+         "net_monitor.c"
+         "ui_dashboard.c"
+         "ui_manager.c"
+         "ui_screen_radio.c"
+         "ui_screen_settings.c"
+         "net_radio.c"
+         "bsp_audio.c"
+         "bsp_battery.c"
+         "app_settings.c"
+         "screen_sleep.c"
+         "motion_light.c"
+         "minimp3.c"
+         "fonts/font_cn_16.c"
+         "fonts/font_cn_22.c"
+    INCLUDE_DIRS "."
+    REQUIRES driver esp_lcd esp_wifi esp_event esp_netif nvs_flash esp_http_client json lwip esp_timer esp_codec_dev esp_driver_i2s esp_driver_rmt esp_adc mbedtls
+)

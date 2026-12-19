@@ -1,0 +1,18 @@
+# ESP-IDF 构建产物（可重新生成，不入库）
+/build/
+/sdkconfig
+/sdkconfig.old
+
+# 组件管理器下载的依赖（由 idf_component.yml + dependencies.lock 自动还原）
+/managed_components/
+
+# 调试日志与临时文件
+*.log
+*.tmp
+boot_log.txt
+serial.log
+
+# 编辑器与系统文件
+.vscode/
+.DS_Store
+Thumbs.db
